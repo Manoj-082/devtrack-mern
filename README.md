@@ -175,29 +175,33 @@ npm run build
 
 ## AI Development Experience (Code0)
 
-> **Transparency Note on Code0 Setup:** I installed the [Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) and completed the prerequisite GitHub Copilot CLI setup. However, Code0 was unable to load models because GitHub rejected CLI access for my account with an upstream policy/authorization error (`HTTP 403 Forbidden`). Below I document both the real Code0 troubleshooting experience and the 4 AI-assisted development tasks completed and independently verified while building DevTrack (using Antigravity IDE as the fallback coding assistant so the project stayed on schedule).
+> **Note on Code0:** I installed the [Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) and set up its prerequisite GitHub Copilot CLI. Code0 could not fetch models because GitHub returned an upstream `HTTP 403 Forbidden` policy/authorization error for my account (exact details below). To stay on schedule, I used Antigravity IDE as a supporting AI assistant while owning the architecture, testing, debugging, UI direction, and verification myself.
 
-### Task 1: Code0 & GitHub Copilot CLI Setup and Diagnostics
-- **How AI assisted:** After installing Code0 in VS Code, it reported that GitHub Copilot CLI was missing from `PATH`. With AI assistance, I inspected the existing `copilot` binary (`Get-Command copilot`) and confirmed `C:\Users\MANOJ\AppData\Local\Programs\Microsoft VS Code\bin\copilot-shim\copilot.exe` was only VS Code's shim rather than the standalone CLI. After installing GitHub Copilot CLI and signing in, Code0 returned:
+### Task 1: Code0 & GitHub Copilot CLI Setup and Root-Cause Check
+- **My goal:** Get Code0 running inside VS Code to assist with code review and debugging.
+- **How AI helped:** Helped trace the initial `"GitHub Copilot CLI is not installed"` error to VS Code's shim (`C:\Users\MANOJ\AppData\Local\Programs\Microsoft VS Code\bin\copilot-shim\copilot.exe`) and pointed to the official Copilot CLI install steps.
+- **What I independently verified:** Ran `Get-Command copilot` and `copilot --version`, installed the CLI, authenticated with GitHub, checked `https://github.com/settings/copilot`, and confirmed the block came from GitHub's API rather than a local bug:
   - `Failed to load models: access denied by Copilot policy.` (Request ID: `7841:287E64:512794:5FB58C:6B2640E0`)
   - `Request models.list failed` — `HTTP 403 Forbidden`: `unauthorized: not authorized to use this Copilot feature` (`x-github-request-id`: `0879:3575CB:42F5727:479BFEE:6B264195`, `x-copilot-service-request-id`: `2b920fd1-a69a-4c4f-85cc-c0e81a8175c2`)
-- **What I independently verified:** Ran `Get-Command copilot` and `copilot --version` locally, checked GitHub Copilot policy/account settings at `https://github.com/settings/copilot`, and reproduced the exact `403 Forbidden` response in VS Code.
-- **Final outcome:** Pinpointed the issue as an account/policy entitlement block on GitHub's side rather than a local code or install issue, and documented the exact Request IDs transparently instead of fabricating Code0 transcripts.
+- **Final outcome:** Isolated the exact upstream authorization blocker and documented it transparently instead of claiming unused Code0 runs.
 
-### Task 2: Backend API Scaffolding & Schema Validation (`server/`)
-- **How AI assisted:** Helped design and implement the Express + Mongoose backend (`models/Task.js`, `routes/taskRoutes.js`, `server.js`), including trimmed/length-capped `title` validation, `priority`/`status` enums, `timestamps: true`, `GET /api/tasks` query filtering (`?status=`, `?priority=`), allow-listed `PATCH` updates with `runValidators: true`, explicit `400` / `404` handling for invalid ObjectIds and missing tasks, and `GET /api/health`.
-- **What I independently verified:** Verified syntax across all backend files with `node --check`, tested Mongoose schema rules via `validateSync()` (confirming empty titles and invalid enum values are rejected, titles are trimmed, and defaults apply), and confirmed 4 Express routes registered cleanly.
-- **Final outcome:** Clean, well-structured REST API with predictable status codes, proper `try/catch` error handling, and malformed-JSON middleware.
+### Task 2: Backend API Architecture & Schema Validation (`server/`)
+- **My goal:** Build a clean, reliable REST API for task CRUD operations and filtering (`GET`, `POST`, `PATCH`, `DELETE`, plus `/api/health`).
+- **How AI helped:** Used AI to draft boilerplate for `models/Task.js`, `routes/taskRoutes.js`, and `server.js` following my schema rules (`title` required/trimmed/max 100 chars, `priority` and `status` enums, `timestamps: true`) and error-handling conventions.
+- **What I independently verified:** Reviewed every route and middleware myself, checked syntax across all server files with `node --check`, ran Mongoose `validateSync()` checks to confirm blank titles and invalid enum values are rejected, and confirmed invalid ObjectIds return `400` and missing records return `404`.
+- **Final outcome:** Clean, maintainable Express + Mongoose API with predictable HTTP status codes and safe allow-listed updates (`runValidators: true`).
 
-### Task 3: Debugging Local MongoDB Startup (`ECONNREFUSED 127.0.0.1:27017`)
-- **How AI assisted:** When `npm start` failed with `connect ECONNREFUSED 127.0.0.1:27017`, AI helped diagnose the root cause by checking for `mongod` and `C:\Program Files\MongoDB\Server` and guiding me to test `Start-Service MongoDB` (which returned `NoServiceFoundForGivenName`).
-- **What I independently verified:** Confirmed MongoDB was not installed as a Windows service, set up a working local MongoDB instance on `127.0.0.1:27017`, restarted the Express server, and verified the full MERN stack running locally at `http://localhost:5000` and `http://localhost:5173`.
-- **Final outcome:** Resolved the startup failure and verified persistent task storage in MongoDB.
+### Task 3: Resolving Local MongoDB Connection (`ECONNREFUSED 127.0.0.1:27017`)
+- **My goal:** Get the backend connected to a real local MongoDB database and confirm data persists across refreshes.
+- **How AI helped:** Used AI to narrow down why `npm start` failed with `ECONNREFUSED 127.0.0.1:27017` and to compare local service setup vs. MongoDB Atlas options.
+- **What I independently verified:** Checked Windows services (`Start-Service MongoDB` returned `NoServiceFoundForGivenName`), confirmed MongoDB wasn't installed yet, set up local MongoDB on `127.0.0.1:27017`, ran the backend and frontend together, and verified tasks stayed saved after page reloads.
+- **Final outcome:** Working full-stack local environment with persistent MongoDB storage.
 
-### Task 4: React Frontend, Glassmorphism UI & End-to-End Verification (`client/`)
-- **How AI assisted:** Built the responsive React + Vite frontend (`App.jsx`, `App.css`, `index.css`) with no external UI libraries — task creation form with live character counter, status filter bar (`All`, `Todo`, `In Progress`, `Done`) with `AbortController` race-condition protection, inline `PATCH` status updates, `DELETE` actions, error/success banners, and a dark aurora glassmorphism theme.
-- **What I independently verified:** Verified the production bundle compiles cleanly (`npm run build` via Vite `v6.4.6` succeeded with 0 errors), tested creating tasks across `Low`, `Medium`, and `High` priorities, updated a task's status to `Done`, confirmed live header stat counters updated accurately, and captured the screenshots in `screenshots/`. Also checked `git status` and `.gitignore` rules to confirm `server/.env`, `node_modules/`, and `client/dist/` are excluded from Git.
-- **Final outcome:** Functional, visually polished full-stack application verified locally and cleanly prepared for public GitHub submission.
+### Task 4: Frontend Polish (Glassmorphism UI), Testing & Git Submission (`client/`)
+- **My goal:** Make DevTrack visually sharp and responsive without external UI libraries, verify all user flows, and publish safely to GitHub.
+- **How AI helped:** After I reviewed the initial layout and chose a glassmorphism direction, AI helped translate that into responsive CSS tokens, translucent cards, aurora backdrop gradients, and inline SVG icons in `App.css`, `index.css`, and `App.jsx` while keeping my existing API logic intact.
+- **What I independently verified:** Verified the production build (`npm run build` via Vite `v6.4.6` passed with 0 errors), tested creating `Low`, `Medium`, and `High` priority tasks in the browser, updated a task's status to `Done`, confirmed live summary counts and filters updated accurately, captured the demo screenshots in `screenshots/`, and double-checked `git status` and `.gitignore` to ensure `server/.env`, `node_modules/`, and `client/dist/` were excluded.
+- **Final outcome:** Clean, tested MERN application ready for public GitHub submission.
 
 ---
 
