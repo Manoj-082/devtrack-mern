@@ -175,27 +175,29 @@ npm run build
 
 ## AI Development Experience (Code0)
 
-*Replace the placeholders below with **3–5 real development tasks** where you used the [Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0). For each task, explain how Code0 helped, what you independently verified, and the final outcome.*
+> **Transparency Note on Code0 Setup:** I installed the [Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) and completed the prerequisite GitHub Copilot CLI setup. However, Code0 was unable to load models because GitHub rejected CLI access for my account with an upstream policy/authorization error (`HTTP 403 Forbidden`). Below I document both the real Code0 troubleshooting experience and the 4 AI-assisted development tasks completed and independently verified while building DevTrack (using Antigravity IDE as the fallback coding assistant so the project stayed on schedule).
 
-### Task 1: [e.g., Component Review / Refactoring]
-- **How Code0 helped:** _Placeholder — describe what you asked Code0 and what it suggested._
-- **What I independently verified:** _Placeholder — describe how you tested/checked the code yourself._
-- **Final outcome:** _Placeholder — describe what changed and the result._
+### Task 1: Code0 & GitHub Copilot CLI Setup and Diagnostics
+- **How AI assisted:** After installing Code0 in VS Code, it reported that GitHub Copilot CLI was missing from `PATH`. With AI assistance, I inspected the existing `copilot` binary (`Get-Command copilot`) and confirmed `C:\Users\MANOJ\AppData\Local\Programs\Microsoft VS Code\bin\copilot-shim\copilot.exe` was only VS Code's shim rather than the standalone CLI. After installing GitHub Copilot CLI and signing in, Code0 returned:
+  - `Failed to load models: access denied by Copilot policy.` (Request ID: `7841:287E64:512794:5FB58C:6B2640E0`)
+  - `Request models.list failed` — `HTTP 403 Forbidden`: `unauthorized: not authorized to use this Copilot feature` (`x-github-request-id`: `0879:3575CB:42F5727:479BFEE:6B264195`, `x-copilot-service-request-id`: `2b920fd1-a69a-4c4f-85cc-c0e81a8175c2`)
+- **What I independently verified:** Ran `Get-Command copilot` and `copilot --version` locally, checked GitHub Copilot policy/account settings at `https://github.com/settings/copilot`, and reproduced the exact `403 Forbidden` response in VS Code.
+- **Final outcome:** Pinpointed the issue as an account/policy entitlement block on GitHub's side rather than a local code or install issue, and documented the exact Request IDs transparently instead of fabricating Code0 transcripts.
 
-### Task 2: [e.g., Backend API Validation & Edge Cases]
-- **How Code0 helped:** _Placeholder — describe what you asked Code0 and what it suggested._
-- **What I independently verified:** _Placeholder — describe how you tested/checked the code yourself._
-- **Final outcome:** _Placeholder — describe what changed and the result._
+### Task 2: Backend API Scaffolding & Schema Validation (`server/`)
+- **How AI assisted:** Helped design and implement the Express + Mongoose backend (`models/Task.js`, `routes/taskRoutes.js`, `server.js`), including trimmed/length-capped `title` validation, `priority`/`status` enums, `timestamps: true`, `GET /api/tasks` query filtering (`?status=`, `?priority=`), allow-listed `PATCH` updates with `runValidators: true`, explicit `400` / `404` handling for invalid ObjectIds and missing tasks, and `GET /api/health`.
+- **What I independently verified:** Verified syntax across all backend files with `node --check`, tested Mongoose schema rules via `validateSync()` (confirming empty titles and invalid enum values are rejected, titles are trimmed, and defaults apply), and confirmed 4 Express routes registered cleanly.
+- **Final outcome:** Clean, well-structured REST API with predictable status codes, proper `try/catch` error handling, and malformed-JSON middleware.
 
-### Task 3: [e.g., Debugging / Error Handling]
-- **How Code0 helped:** _Placeholder — describe what you asked Code0 and what it suggested._
-- **What I independently verified:** _Placeholder — describe how you tested/checked the code yourself._
-- **Final outcome:** _Placeholder — describe what changed and the result._
+### Task 3: Debugging Local MongoDB Startup (`ECONNREFUSED 127.0.0.1:27017`)
+- **How AI assisted:** When `npm start` failed with `connect ECONNREFUSED 127.0.0.1:27017`, AI helped diagnose the root cause by checking for `mongod` and `C:\Program Files\MongoDB\Server` and guiding me to test `Start-Service MongoDB` (which returned `NoServiceFoundForGivenName`).
+- **What I independently verified:** Confirmed MongoDB was not installed as a Windows service, set up a working local MongoDB instance on `127.0.0.1:27017`, restarted the Express server, and verified the full MERN stack running locally at `http://localhost:5000` and `http://localhost:5173`.
+- **Final outcome:** Resolved the startup failure and verified persistent task storage in MongoDB.
 
-### Task 4: [e.g., Testing Workflows & Documentation]
-- **How Code0 helped:** _Placeholder — describe what you asked Code0 and what it suggested._
-- **What I independently verified:** _Placeholder — describe how you tested/checked the code yourself._
-- **Final outcome:** _Placeholder — describe what changed and the result._
+### Task 4: React Frontend, Glassmorphism UI & End-to-End Verification (`client/`)
+- **How AI assisted:** Built the responsive React + Vite frontend (`App.jsx`, `App.css`, `index.css`) with no external UI libraries — task creation form with live character counter, status filter bar (`All`, `Todo`, `In Progress`, `Done`) with `AbortController` race-condition protection, inline `PATCH` status updates, `DELETE` actions, error/success banners, and a dark aurora glassmorphism theme.
+- **What I independently verified:** Verified the production bundle compiles cleanly (`npm run build` via Vite `v6.4.6` succeeded with 0 errors), tested creating tasks across `Low`, `Medium`, and `High` priorities, updated a task's status to `Done`, confirmed live header stat counters updated accurately, and captured the screenshots in `screenshots/`. Also checked `git status` and `.gitignore` rules to confirm `server/.env`, `node_modules/`, and `client/dist/` are excluded from Git.
+- **Final outcome:** Functional, visually polished full-stack application verified locally and cleanly prepared for public GitHub submission.
 
 ---
 
